@@ -40,9 +40,12 @@ Measured on the test PC (RTX 5060 8 GB, Series S profile, 18 minutes of walking 
 | **F11** | **Save a report**: a folder in `reports\` with a screenshot of the game, its log and your settings. Nothing is sent anywhere: attach that folder to a bug report. |
 | Alt+Enter | Full screen |
 
-Settings Nightjar 2 starts with, for 8 GB cards: Series S profile, texture streaming budget 2,500 MB
-(`--stream-budget`), keyboard and mouse with PC key prompts, borderless window. In the F10 menu: DLSS Balanced and
-frame generation 2x work well on an RTX 5060.
+Settings Nightjar 2 starts with, for 8 GB cards: Series S profile, texture streaming budget 2,000 MB
+(`--stream-budget`), keyboard and mouse with PC key prompts, borderless window. In the F10 menu on 8 GB cards: DLSS Balanced,
+**frame generation off** and **texture detail one level down** (with frame generation and the full texture detail an
+RTX 5060 froze for up to 4 s at a time while driving fast). NVIDIA cards: once, in PowerShell **as Administrator**,
+run `bin\larp.exe nv-profile --mb 1024` (8 GB cards; `--mb 2048` with more) from this folder: larp's driver setting
+for its shader heap (the driver's default is 512 MB).
 
 Saves and settings are kept in `%LOCALAPPDATA%\victory\data` (as Nightjar 1 did), the shader cache in `cache\` beside
 the script.

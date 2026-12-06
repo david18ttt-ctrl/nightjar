@@ -1,5 +1,11 @@
 # Nightjar: changes
 
+## 2.0.1 (2026-12-05)
+
+- Texture streaming budget 2,000 MB (was 2,500), and on 8 GB cards frame generation off and texture detail one
+  level down recommended (larp's own advice for drops while driving): with 2.0's choices an RTX 5060 ran at 2 to 20 fps
+  with freezes of up to 4 s while driving fast.
+
 ## 2.0 (2026-12-05)
 
 - **Built on larp** ([gamingwithhomie/larp](https://github.com/gamingwithhomie/larp), GPL-3.0-or-later): the

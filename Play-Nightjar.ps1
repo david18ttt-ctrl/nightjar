@@ -22,7 +22,7 @@ New-Item -ItemType Directory -Force (Join-Path $N 'logs'), (Join-Path $N 'report
 $log = Join-Path $N ('logs\nightjar2-{0:yyyyMMdd-HHmmss}.log' -f (Get-Date))
 # Keeps the last 8 logs.
 Get-ChildItem (Join-Path $N 'logs\nightjar2-*.log') | Sort-Object Name -Descending | Select-Object -Skip 8 | Remove-Item -ErrorAction SilentlyContinue
-$p = Start-Process (Join-Path $N 'bin\larp.exe') -ArgumentList 'run', "`"$game\game_scarlett_master.exe`"", '--console', 'series-s', '--stream-budget', '2500', '--execute' `
+$p = Start-Process (Join-Path $N 'bin\larp.exe') -ArgumentList 'run', "`"$game\game_scarlett_master.exe`"", '--console', 'series-s', '--stream-budget', '2000', '--execute' `
     -WorkingDirectory $N -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
 # The report key, for as long as the game runs.
 Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$N\Report-Key.ps1`"", '-GamePid', $p.Id, '-Log', "`"$log`""
