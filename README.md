@@ -7,6 +7,9 @@ upscaling; other DirectX 12 cards run it without them.
 
 Nightjar is a modified version of an open-source project (see *Credits*), under the same licence, GPL-3.0. What
 Nightjar changes is listed in [CHANGES.md](CHANGES.md).
+> **Which version?** **Nightjar 1.1 is the recommended version** (Releases: *Nightjar 1.1*). Nightjar 2.0 (built on
+> [larp](https://github.com/gamingwithhomie/larp)) is an **experimental pre-release**: on the test PC (RTX 5060 8 GB)
+> it ran faster while walking and has ray tracing, but froze for 0.2 to 4 seconds at a time while driving fast.
 
 > **This contains no game files, code or assets.** You need your own legally obtained copy of the title. Nightjar
 > is not affiliated with or endorsed by the title's developer or publisher, Microsoft/Xbox, NVIDIA or AMD. See

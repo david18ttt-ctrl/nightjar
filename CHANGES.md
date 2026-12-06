@@ -8,6 +8,13 @@ not made or endorsed by those projects' authors. Changes made 2026-11-29 to 2026
 > Nightjar contains **no game files, code or assets**. You need your own legally obtained copy of the title. The
 > one shader Nightjar swaps in is saved from *your* copy on *your* PC the first time it is needed.
 
+## About Nightjar 2.0 (experimental)
+
+Nightjar 2.0 (tag `v2.0`, a pre-release) is a different program: the [larp](https://github.com/gamingwithhomie/larp)
+layer built from its source, with a one-click start and an F11 report key. On the test PC it ran at 25 to 30 fps
+while walking with ray tracing, but froze for 0.2 to 4 seconds at a time while driving fast, so 1.1 stays the
+recommended version. Its source is under the `v2.0` tag.
+
 ## Lighter by default
 
 The launcher (`Nightjar.exe`) and `scripts\play-nightjar.ps1` start with the lightest setup, so the game fits on
