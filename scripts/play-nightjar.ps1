@@ -51,7 +51,7 @@ $settings = @{
     # 3 % slower).
     VICTORY_THIN = '1'; VICTORY_JOIN_PARTS = '8'; VICTORY_RELAY = '2'; VICTORY_RELAY_COPY = '1'; VICTORY_WIDE_BACK = '1'
     VICTORY_CARD_REHASH_RUNS = '1'; VICTORY_JOIN_COPIES = '1'; VICTORY_CARD_STEPS = '0'; VICTORY_CARD_AWAKE = '1'
-    # VICTORY_WINDOWS_OWN 1 on PCs with 24 GB of RAM or more (set below the table): each submission reads its own copy of
+    # VICTORY_WINDOWS_OWN 1 on PCs with 48 GB of RAM or more (set below the table): each submission reads its own copy of
     # the title's record windows. One-frame black flashes of objects: 12.1 per 1,000 still frames without, 2.8 with
     # (tests AC and AD, 2026-12-05); same frame rate, ~3.7 GB more committed memory.
     VICTORY_CARD_BUFFERS_MIN_KB = '64'; VICTORY_INDIRECT_WINDOW = '1'; VICTORY_INDIRECT_BATCH = '2'
@@ -96,7 +96,7 @@ $settings = @{
     VICTORY_TEXTURE_BLOCK_MB = '16'; VICTORY_POOL_PACK = '1'; VICTORY_AMBIENT_LAMP = '6'
 }
 $ramGb = (Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue).TotalPhysicalMemory / 1GB
-if ($ramGb -ge 24) { $settings.VICTORY_WINDOWS_OWN = '1' }
+if ($ramGb -ge 48) { $settings.VICTORY_WINDOWS_OWN = '1' }
 # The title's 16 glare blur passes (PS_GlareBlurPass_0..7, PS_MaskedGlareBlurPass_0..7): starbursts that covered half
 # the screen around headlights and lamps without ray-traced light. Bloom (the soft haze) stays.
 if (-not $Glare) {

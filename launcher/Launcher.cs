@@ -673,8 +673,8 @@ namespace Nightjar
             foreach (string kv in Base) { int eq = kv.IndexOf('='); env[kv.Substring(0, eq)] = kv.Substring(eq + 1); }
             // Each submission reads its own copy of the title's record windows: one-frame black flashes of objects 4x fewer
             // (12.1 against 2.8 per 1,000 still frames, 2026-12-05), same frame rate, ~3.7 GB more committed memory: on PCs
-            // with 24 GB of RAM or more.
-            if (MemoryCheck.RamGb() >= 24) env["VICTORY_WINDOWS_OWN"] = "1";
+            // with 48 GB of RAM or more (24 was too few: a 32 GB PC ran out of memory after 20 minutes of driving with it on).
+            if (MemoryCheck.RamGb() >= 48) env["VICTORY_WINDOWS_OWN"] = "1";
             string res = s.Get("resolution", "1080");
             if (res == "1440") env["VICTORY_NATIVE_1440P"] = "1";
             string dlss = s.Get("dlss", "balanced");

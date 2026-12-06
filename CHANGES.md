@@ -8,11 +8,20 @@ not made or endorsed by those projects' authors. Changes made 2026-11-29 to 2026
 > Nightjar contains **no game files, code or assets**. You need your own legally obtained copy of the title. The
 > one shader Nightjar swaps in is saved from *your* copy on *your* PC the first time it is needed.
 
+## 1.1.1 (2026-12-06)
+
+- The flash fix below (`VICTORY_WINDOWS_OWN=1`, about 3.7 GB more memory) now only turns on with **48 GB of RAM or
+  more** (was 24). On 32 GB, with it on, the PC ran out of memory after 20 minutes of fast driving. Turn it on yourself
+  with `-More @{ VICTORY_WINDOWS_OWN='1' }` if you play with the light settings and have memory to spare.
+- **Freeze recorder:** when no frame begins for 10 seconds, the log gets where every thread is (again at 22 s), so a
+  freeze that ends in a crash can be traced. `VICTORY_STALL_STACKS=<seconds>` changes the wait, `0` turns it off.
+- Known problem added: after hours of play the game can freeze and close itself (below).
+
 ## About Nightjar 2.0 (experimental)
 
 Nightjar 2.0 (tag `v2.0`, a pre-release) is a different program: the [larp](https://github.com/gamingwithhomie/larp)
 layer built from its source, with a one-click start and an F11 report key. On the test PC it ran at 25 to 30 fps
-while walking with ray tracing, but froze for 0.2 to 4 seconds at a time while driving fast, so 1.1 stays the
+while walking with ray tracing, but froze for 0.2 to 4 seconds at a time while driving fast, so 1.1.x stays the
 recommended version. Its source is under the `v2.0` tag.
 
 ## Lighter by default
@@ -66,13 +75,14 @@ the script.
   for a moment: skin scrambled or see-through, chunks of hair floating. With 2 that happened 12 times in 88 minutes of
   walking; with 0, not once in two hours (one of them on the release build with exactly these defaults), at about 3 %
   lower frame rate. (Set `VICTORY_CARD_STEPS=2` to get the old behaviour.)
-- **Fewer one-frame black flashes** (default `VICTORY_WINDOWS_OWN=1` on PCs with 24 GB of RAM or more, in the
+- **Fewer one-frame black flashes** (default `VICTORY_WINDOWS_OWN=1` on PCs with 48 GB of RAM or more since 1.1.1, in the
   launcher and `play-nightjar.ps1`): objects (people, their clothes and eyes, parts of trees and cars) went black for
   a single frame, every few seconds. Draws pick their textures by number from records in the title's memory, and on
   cards under 8 GB the card read those records live, while the title was already writing the next frame's there.
   Now each submission reads its own copy. Counted in 15-minute recordings of the game window at full speed, while
   the camera stood still: 12.1 flashing frames in 1,000 before, 2.8 after; same frame rate; about 3.7 GB more
-  committed memory (hence the RAM threshold).
+  committed memory (hence the RAM threshold; 1.1 had it at 24 GB, but on the 32 GB test PC, with DLSS Quality and
+  frame generation, the PC ran out of memory after 20 minutes of fast driving: world black, 9 fps).
 - **Fewer textures blanked by mistake** (`descriptor/host.rs` `Rule::Start`): when the title wrote a texture view, the
   layer blanked every older view starting within 4 KiB of it, taking it for a texture replaced in that memory. The title
   packs its small textures (tint palettes, 4x4 and 32x16 tints) as little as 256 bytes apart, and writes views of
@@ -141,8 +151,14 @@ above the rest of the picture without ray-traced light); the optional light floo
 **Props drawn flat pure black** for seconds to minutes (street cabinets, bins, bags, a dumpster lid, once her shirt,
 once a passer-by in a shaded doorway).
 
+**Freeze, then the game closes, after hours of play**: on the test PC, after 6.5 hours of driving with the light
+settings, frames slowed to 10 to 14 fps, then stopped; 30 seconds later the game's own freeze guard ended it (the same
+happened twice right after start, on the launch after a forced close). The PC had 4 GB of RAM free. What it waited on is
+not known yet: the freeze recorder (1.1.1) will show it next time. Save often in long sessions; restarting the game every
+couple of hours keeps it fast.
+
 **One-frame black flashes**: for a single frame a part of something goes black and comes back the next (a
-character's leg or eye, a patch of a tree or a truck). Mostly fixed on PCs with 24 GB of RAM or more (see
+character's leg or eye, a patch of a tree or a truck). Mostly fixed on PCs with 48 GB of RAM or more (see
 "Fewer one-frame black flashes" above); about a quarter of them remain, and all of them on PCs with less RAM.
 The fork Nightjar was taken from has it too. A captured frame with a black pallet shows its draw writes the surface's
 shape but zero colour, while its textures are fine and the same shader colours other objects normally: one texture

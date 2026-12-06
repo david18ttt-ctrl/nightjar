@@ -23,6 +23,7 @@ use crate::crash::{MAX_FRAMES, locate, unwind_into};
 
 /// Reads `VICTORY_STACKS` and, if set, starts a thread that prints every
 /// thread's stack at each listed time (seconds from now).
+#[cfg(feature = "diagnostics")]
 pub fn dump_stacks_on_schedule() {
     let Ok(list) = std::env::var("VICTORY_STACKS") else {
         return;
@@ -37,9 +38,51 @@ pub fn dump_stacks_on_schedule() {
     });
 }
 
+/// A freeze recorder: once the title has begun its first frame, a thread
+/// looks at `frames()` (frames begun) every second; when it has not moved for
+/// `VICTORY_STALL_STACKS` seconds (default 10, 0 = off) every thread's stack
+/// is printed, and again at 22 s of the same stall, before the title's own
+/// 30 s guard ends the process (the null write at its image +0x2215c35).
+/// At most 4 stalls a run are recorded, so a long pause cannot fill the log.
+pub fn dump_stacks_on_stall(frames: fn() -> u64) {
+    let first = std::env::var("VICTORY_STALL_STACKS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .unwrap_or(10);
+    if first == 0 {
+        return;
+    }
+    let second = first.max(22);
+    let _ = std::thread::Builder::new()
+        .name("victory stall stacks".into())
+        .spawn(move || {
+            let mut last = frames();
+            let mut still = 0u64;
+            let mut recorded = 0u32;
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let now = frames();
+                if now != last || now == 0 {
+                    last = now;
+                    still = 0;
+                    continue;
+                }
+                still += 1;
+                if recorded < 4 && (still == first || (still == second && second != first)) {
+                    eprintln!("VIctory: no frame begun for {still} s (frame {now}): where every thread is");
+                    dump_stacks();
+                    if still == first {
+                        recorded += 1;
+                    }
+                }
+            }
+        });
+}
+
 /// The times in a `VICTORY_STACKS` list (seconds, comma-separated), in
 /// order. Negative times are now; times no `Duration` holds (`inf`, `NaN`,
 /// `1e20`) are left out instead of panicking the dump thread.
+#[cfg(any(feature = "diagnostics", test))]
 fn schedule(list: &str) -> Vec<std::time::Duration> {
     let mut times: Vec<_> = list
         .split(',')

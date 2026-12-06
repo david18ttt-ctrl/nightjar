@@ -346,6 +346,8 @@ pub fn run(
     }
     victory_loader::report_crashes();
     victory_loader::log_crashes_to(temp.with_file_name("crashes.log"));
+    #[cfg(windows)]
+    victory_loader::dump_stacks_on_stall(victory_hle::frames_begun);
     victory_hle::runtime::use_console_timers();
     #[cfg(windows)]
     settings_dump(image.base(), image.info().size_of_image as usize);
