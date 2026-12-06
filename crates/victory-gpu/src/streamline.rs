@@ -1799,6 +1799,8 @@ pub(crate) fn present_begins(frame: u64, planes: Planes<'_>) -> Option<Presentin
         }
         false
     };
+    // Switched off and on again while the title runs (`VICTORY_LIVE_FILE` `framegen`).
+    let on = on && crate::live::framegen() != Some(false);
     // (Switched on again with more generated frames: [`FG_RAISE`].)
     let raise = on && calls.framegen_on && FG_RAISE.swap(false, Relaxed);
     if on != calls.framegen_on || raise {

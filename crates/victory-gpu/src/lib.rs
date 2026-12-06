@@ -18,6 +18,7 @@
 #[cfg(windows)]
 mod ahead;
 mod ambient;
+mod live;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod testlive;
 #[cfg(all(windows, feature = "diagnostics"))]

@@ -506,7 +506,7 @@ namespace Nightjar
                     card.Rtx50
                         ? new string[] { "Off", "2x (needs DLSS)", "3x (Multi Frame Generation, untested)", "4x (Multi Frame Generation, untested)", "AMD FSR 3, 2x", "Lossless Scaling (start it yourself)" }
                         : new string[] { "Off", "On (RTX 40 or later, needs DLSS)", "AMD FSR 3, 2x", "Lossless Scaling (start it yourself)" },
-                    "DLSS Frame Generation: frames between the title's are made by the card (smoother, not more responsive; best from 30 fps up). Needs DLSS on, hardware-accelerated GPU scheduling in Windows, and full screen (in a window it shows no extra frames). 3x and 4x (RTX 50 only) are DLSS Multi Frame Generation, not tested here. " +
+                    "DLSS Frame Generation: frames between the title's are made by the card (while playing, F1 switches it off and on again at once if the game started with it) (smoother, not more responsive; best from 30 fps up). Needs DLSS on, hardware-accelerated GPU scheduling in Windows, and full screen (in a window it shows no extra frames). 3x and 4x (RTX 50 only) are DLSS Multi Frame Generation, not tested here. " +
                     "AMD FSR 3: frames between the title's made in the game from its depth and motion vectors, with the picture without the interface (any card; on the Series X profile it needs DLSS upscaling, and choosing it sets DLSS to Balanced). Needs AMD's FidelityFX files (amd_fidelityfx_loader_dx12.dll and amd_fidelityfx_framegeneration_dx12.dll from AMD's FidelityFX SDK, MIT licence) in a fidelityfx folder beside victory.exe. On the development PC: about 27 rendered and 54 shown a second, smoother, but with artefacts where frames differ most at this base rate (rain, hard edges such as binocular and letterbox borders, thin details); with DLSS Quality the whole PC froze after a few minutes of busy play, with Balanced not in 14 minutes. " +
                     "Lossless Scaling: the game is set up for the Lossless Scaling app's frame generation, which you start yourself (LSFG, X2 or Adaptive, then Scale and click the game): borderless full screen, DLSS Frame Generation off, frames shown at the next refresh. It sees the finished picture, so the interface and small bright details can smear, and it shares the card with the game: on the development PC busy scenes fell to 15 rendered and 30 shown a second. This choice sets the game up as in the one session that did not freeze there (a window, DLSS Balanced, 2.5 GB of the card left to the app, our helper threads at normal priority); with DLSS Quality and full screen two sessions froze the whole PC. " +
                     "Experimental: reports of the title stopping at its first loading with DLSS on: with the 60 fps frame rate (RTX 4090, RTX 5070 Ti), and with 30 fps on a PC whose memory for programs (RAM and page file) was nearly used up (RTX 5070)."),
@@ -530,14 +530,14 @@ namespace Nightjar
                     new string[] { "off", "on" },
                     new string[] { "Off (no vignette)", "On (the title's vignette)" },
                     "The title darkens the corners of the picture (a vignette). Off runs the title's own copy pass without the dark corners in place of the one with them. The first start with Off saves that pass from your copy of the title (its shaders.rpf) into %LOCALAPPDATA%\\nightjar\\shader-swaps (about 15 seconds, once); if it cannot be found the corners stay as they are."),
-                new Opt("glare", "Glare", false, "off",
+                new Opt("glare", "Glare", true, "off",
                     new string[] { "off", "on" },
                     new string[] { "Off (no starbursts)", "On (the title's glare)" },
                     "The title's glare: eight-ray starbursts around headlights, lamps and bright windows. Without ray-traced light those lights stand far above the rest of the picture and the starbursts can cover half the screen at night. Off leaves out its 16 blur passes (also a little less work for the card); bloom, the soft haze around lights, stays."),
-                new Opt("ambient", "Dark areas", false, "0.8",
+                new Opt("ambient", "Dark areas", true, "0.8",
                     new string[] { "0.6", "0.8", "1.0", "1.3", "1.6" },
                     new string[] { "Darker (0.6)", "As tested (0.8)", "Brighter (1.0)", "Bright (1.3)", "Brightest (1.6)" },
-                    "Ray tracing is off: an estimate stands in for the light that reaches rooms and shadows indirectly. This is the share of that estimate that is used; a higher value lifts dark rooms and shadows."),
+                    "Ray tracing is off: an estimate stands in for the light that reaches rooms and shadows indirectly. This is the share of that estimate that is used; a higher value lifts dark rooms and shadows. Changes at once while playing (F1)."),
                 new Opt("fps", "Frame rate", false, "title",
                     new string[] { "title", "40", "60" },
                     new string[] { "30 fps (the title's own)", "40 fps (experimental)", "60 fps (up to 60; uneven in busy scenes)" },
@@ -627,7 +627,8 @@ namespace Nightjar
         public static string StreamlineDir(Store s)
         {
             string dir = s.Get("streamline_dir", "");
-            return dir.Length > 0 && File.Exists(Path.Combine(dir, "sl.interposer.dll")) ? dir : "";
+            // (A damaged settings file, e.g. a path with a line break in it, must not stop the launcher.)
+            return dir.Length > 0 && dir.IndexOfAny(Path.GetInvalidPathChars()) < 0 && File.Exists(Path.Combine(dir, "sl.interposer.dll")) ? dir : "";
         }
 
         // Where the layer keeps its caches unless told otherwise (victory-core's default).
@@ -645,10 +646,35 @@ namespace Nightjar
             return StreamlineDir(s).Length > 0 && (card.Nvidia || card.Gb == 0);
         }
 
+        // Settings the game reads again while it runs (the layer's VICTORY_LIVE_FILE): written before every start
+        // and whenever the F1 menu changes one of them.
+        public static readonly string LiveFile = Path.Combine(Store.Dir, "live.txt");
+
+        static bool DlssFramegen(string v) { return v == "1" || v == "3" || v == "4"; }
+
+        public static void WriteLive(Store s)
+        {
+            string text = "framegen=" + (DlssFramegen(s.Get("framegen", "0")) ? "1" : "0") + "\n"
+                + "ambient=" + s.Get("ambient", "0.8") + "\n"
+                + "glare=" + (s.Get("glare", "off") == "on" ? "1" : "0") + "\n";
+            try { Directory.CreateDirectory(Store.Dir); File.WriteAllText(LiveFile, text); } catch (Exception) { }
+        }
+
+        // DLSS Frame Generation can be switched off and back on in a running game that started with it; turning
+        // it on in one that started without it, other counts, FSR 3 and Lossless Scaling need a restart.
+        public static bool FramegenAtOnce(string atStart, string now)
+        {
+            return now == atStart || DlssFramegen(atStart) && now == "0";
+        }
+
         public static Dictionary<string, string> Environment_(Store s, Card card)
         {
             Dictionary<string, string> env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string kv in Base) { int eq = kv.IndexOf('='); env[kv.Substring(0, eq)] = kv.Substring(eq + 1); }
+            // Each submission reads its own copy of the title's record windows: one-frame black flashes of objects 4x fewer
+            // (12.1 against 2.8 per 1,000 still frames, 2026-12-05), same frame rate, ~3.7 GB more committed memory: on PCs
+            // with 24 GB of RAM or more.
+            if (MemoryCheck.RamGb() >= 24) env["VICTORY_WINDOWS_OWN"] = "1";
             string res = s.Get("resolution", "1080");
             if (res == "1440") env["VICTORY_NATIVE_1440P"] = "1";
             string dlss = s.Get("dlss", "balanced");
@@ -676,7 +702,9 @@ namespace Nightjar
             // Water without its tiled light (the two programs that leave black tiles on NVIDIA).
             if (s.Get("water", "light") == "nopatches") env["VICTORY_LEAVE_OUT"] = env["VICTORY_LEAVE_OUT"] + ",5dc3b25986622949,6f225b641c5b0708";
             // Glare off: its blur passes left out (in every build, as VICTORY_LEAVE_OUT is).
-            if (s.Get("glare", "off") == "off") env["VICTORY_LEAVE_OUT"] = env["VICTORY_LEAVE_OUT"] + "," + GlarePasses;
+            // Glare: its passes switched at draw time from the live file, so the F1 menu changes it at once.
+            env["VICTORY_LIVE_GLARE"] = GlarePasses;
+            env["VICTORY_LIVE_FILE"] = LiveFile;
             // No dark corners: the pass without them in place of the one with them, once it is saved from the
             // player's copy (Prepare saves it; without the file the layer logs one line and keeps the vignette).
             if (s.Get("corners", "off") == "off" && File.Exists(PlainCopyFile)) env["VICTORY_SWAP_SHADERS"] = VignetteHash + ":" + PlainCopyFile;
@@ -1061,7 +1089,8 @@ namespace Nightjar
                 boxes[o.Key] = c;
                 if (menu)
                 {
-                    Label tag = Theme.Label(o.Live ? "at once" : "after restart", Theme.Small, o.Live ? Theme.Good : Theme.Accent);
+                    bool soon = o.Live || o.Key == "framegen";
+                    Label tag = Theme.Label(o.Key == "framegen" ? "off/on at once" : o.Live ? "at once" : "after restart", Theme.Small, soon ? Theme.Good : Theme.Accent);
                     tag.Location = new Point(width - tagWidth, y + 6);
                     Controls.Add(tag);
                 }
@@ -1100,7 +1129,8 @@ namespace Nightjar
         {
             int n = 0;
             foreach (Opt o in options)
-                if (!o.Live && atStart[o.Key] != store.Get(o.Key, o.Otherwise)) n++;
+                if (o.Key == "framegen" ? !Settings.FramegenAtOnce(atStart[o.Key], store.Get(o.Key, o.Otherwise))
+                    : !o.Live && atStart[o.Key] != store.Get(o.Key, o.Otherwise)) n++;
             return n;
         }
 
@@ -1525,7 +1555,10 @@ namespace Nightjar
                 if (Ask("Quit the game?\n\nProgress since the title's last save is lost.") && Quit != null) Quit();
             };
             Controls.AddRange(new Control[] { head, note, panel, waiting, other, back, keys, restart, quit });
-            ClientSize = new Size(680, by + 34 + 26);
+            ClientSize = new Size(880, by + 34 + 26);
+            Panel tip = Tip.Panel(by + 34 + 26 - 2);
+            tip.Location = new Point(679, 1);
+            Controls.Add(tip);
             KeyDown += delegate(object sender, KeyEventArgs e) { if ((e.KeyCode == Keys.Escape || e.KeyCode == Keys.F1) && Back != null) Back(); };
             Paint += delegate(object sender, PaintEventArgs e)
             {
@@ -1652,7 +1685,10 @@ namespace Nightjar
                 if (Recommended.Ask(this, store, card, false)) { panel.Fill(); status.Text = "The recommended settings are set."; }
             };
             Controls.AddRange(new Control[] { head, sub, recommend, panel, extraLabel, extraBox, status, play, keys, shortcut, logs, quit });
-            ClientSize = new Size(w + 2 * x, y + 62);
+            ClientSize = new Size(w + 2 * x + 200, y + 62);
+            Panel tip = Tip.Panel(y + 62);
+            tip.Location = new Point(w + 2 * x, 0);
+            Controls.Add(tip);
             AcceptButton = play;
             watch.Interval = 40;
             watch.Tick += delegate { Watch(); };
@@ -1851,6 +1887,7 @@ namespace Nightjar
                 return;
             }
             Dictionary<string, string> env = Settings.Environment_(store, card);
+            Settings.WriteLive(store);
             env["VICTORY_GAME_DIR"] = Path.GetDirectoryName(exe);
             string console = Settings.SeriesS(store) ? "series-s" : "series-x";
             cancelled = false;
@@ -2185,6 +2222,7 @@ namespace Nightjar
                 menu.Changed += delegate(Opt o)
                 {
                     if (o.Key == "priority") SetPriority();
+                    if (o.Key == "framegen" || o.Key == "ambient" || o.Key == "glare") Settings.WriteLive(store);
                 };
                 menu.Restart += delegate { RestartGame(); };
                 menu.Quit += delegate { quitting = true; EndGame(); };

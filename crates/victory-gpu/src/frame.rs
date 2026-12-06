@@ -225,6 +225,8 @@ pub(crate) extern "system" fn wait(
         // Tokens count frames (consecutive), not ticks.
         let frame = FRAME.fetch_add(1, Ordering::Relaxed) + 1;
         pace::begun();
+        // Settings the launcher changed while the title runs (`VICTORY_LIVE_FILE`).
+        crate::live::refresh();
         // Frame generation's latency markers: the simulation begins.
         #[cfg(windows)]
         crate::streamline::title_frame_begins(crate::queue::presents_so_far());

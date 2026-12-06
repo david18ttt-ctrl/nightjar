@@ -307,6 +307,12 @@ pub(crate) fn builder_quarantined(this: This) -> bool {
     is_builder(this) && *ON.get_or_init(|| std::env::var_os("VICTORY_BVH_QUARANTINE").is_some_and(|v| v == "1"))
 }
 
+/// Whether the title's pipeline `this` is one of the glare passes and they are left out now.
+#[cfg(windows)]
+pub(crate) fn is_live_out(this: This) -> bool {
+    !this.is_null() && pipeline(this).live_glare && crate::live::glare_left_out()
+}
+
 /// Whether the title's pipeline `this` is one of the structure builder's.
 #[cfg(windows)]
 pub(crate) fn is_builder(this: This) -> bool {
@@ -421,6 +427,9 @@ struct Pipeline {
     /// One of the ray-tracing structure builder's ([`Builder`]).
     #[cfg(windows)]
     builder: bool,
+    /// One of the glare passes the launcher switches while the title runs (`crate::live`).
+    #[cfg(windows)]
+    live_glare: bool,
 }
 const _: () = assert!(offset_of!(Pipeline, packet) == 0x10);
 
@@ -684,6 +693,8 @@ fn hand_out(
         host,
         #[cfg(windows)]
         builder,
+        #[cfg(windows)]
+        live_glare: shaders.iter().any(|s| crate::live::glare_passes().contains(&s.hash)),
         shaders,
         bound: std::sync::atomic::AtomicBool::new(false),
     });

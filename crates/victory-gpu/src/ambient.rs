@@ -184,7 +184,12 @@ fn parse(set: &str) -> Set {
 
 fn set() -> Set {
     static SET: OnceLock<Set> = OnceLock::new();
-    *SET.get_or_init(|| parse(&std::env::var("VICTORY_AMBIENT").unwrap_or_default()))
+    let base = *SET.get_or_init(|| parse(&std::env::var("VICTORY_AMBIENT").unwrap_or_default()));
+    // The share changed while the title runs (`VICTORY_LIVE_FILE` `ambient`).
+    match (base, crate::live::ambient()) {
+        (Set::Estimate(_), Some(share)) => Set::Estimate(share),
+        _ => base,
+    }
 }
 
 /// Whether a stand-in is on (for the diffuse light or for reflections):

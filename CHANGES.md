@@ -59,6 +59,13 @@ the script.
   for a moment: skin scrambled or see-through, chunks of hair floating. With 2 that happened 12 times in 88 minutes of
   walking; with 0, not once in two hours (one of them on the release build with exactly these defaults), at about 3 %
   lower frame rate. (Set `VICTORY_CARD_STEPS=2` to get the old behaviour.)
+- **Fewer one-frame black flashes** (default `VICTORY_WINDOWS_OWN=1` on PCs with 24 GB of RAM or more, in the
+  launcher and `play-nightjar.ps1`): objects (people, their clothes and eyes, parts of trees and cars) went black for
+  a single frame, every few seconds. Draws pick their textures by number from records in the title's memory, and on
+  cards under 8 GB the card read those records live, while the title was already writing the next frame's there.
+  Now each submission reads its own copy. Counted in 15-minute recordings of the game window at full speed, while
+  the camera stood still: 12.1 flashing frames in 1,000 before, 2.8 after; same frame rate; about 3.7 GB more
+  committed memory (hence the RAM threshold).
 - **Fewer textures blanked by mistake** (`descriptor/host.rs` `Rule::Start`): when the title wrote a texture view, the
   layer blanked every older view starting within 4 KiB of it, taking it for a texture replaced in that memory. The title
   packs its small textures (tint palettes, 4x4 and 32x16 tints) as little as 256 bytes apart, and writes views of
@@ -93,6 +100,13 @@ the script.
 - The pass without dark corners is looked for once per copy of the title's `shaders.rpf`: a version without it no
   longer costs 15 seconds on every start.
 - `play-nightjar.ps1` keeps the last 8 of its logs, as the launcher does (one PC had 178 logs, 4.4 GB).
+- **Live settings** (`crates\victory-gpu\src\live.rs`, `VICTORY_LIVE_FILE`; the launcher writes
+  `%LOCALAPPDATA%\nightjar\live.txt`): in the F1 menu while playing, **Dark areas** and **Glare** change at once, and
+  DLSS **Frame Generation** switches off and on again at once when the game started with it (the rest still after a
+  restart). Glare's passes are now skipped at draw time (`VICTORY_LIVE_GLARE`) instead of left out for the whole run.
+  Tested through the launcher: the game took each change within half a second.
+- The launcher no longer stops at its start when its settings file holds a path it cannot use.
+- The launcher window and the F1 menu show the tip address and QR code too.
 - The loading screen shows the Nightjar author's Bitcoin tip address with its QR code and a button that copies it
   (`launcher\Launcher.cs`, class `Tip`); it is in README.md too.
 - Settings, logs and controls are kept in `%LOCALAPPDATA%\nightjar` (saves and caches stay in `%LOCALAPPDATA%\victory`).
@@ -120,9 +134,9 @@ above the rest of the picture without ray-traced light); the optional light floo
 **Props drawn flat pure black** for seconds to minutes (street cabinets, bins, bags, a dumpster lid, once her shirt,
 once a passer-by in a shaded doorway).
 
-**One-frame black flashes**, often: for a single frame a part of something goes black and comes back the next
-(a character's leg or eye, a patch of a tree or a truck). Too short for screenshots; seen in recordings of the game
-window at full speed. Cause being narrowed down.
+**One-frame black flashes**: for a single frame a part of something goes black and comes back the next (a
+character's leg or eye, a patch of a tree or a truck). Mostly fixed on PCs with 24 GB of RAM or more (see
+"Fewer one-frame black flashes" above); about a quarter of them remain, and all of them on PCs with less RAM.
 The fork Nightjar was taken from has it too. A captured frame with a black pallet shows its draw writes the surface's
 shape but zero colour, while its textures are fine and the same shader colours other objects normally: one texture
 slot the material picks by number (a tint palette, a colour map) holds a blank view the layer made. The blanking fixed
